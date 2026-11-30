@@ -18,6 +18,7 @@ Guía operativa y técnica para agentes de Inteligencia Artificial que colaboren
 - **Documentación de arquitectura:** lee [`docs/diseno-y-arquitectura.md`](docs/diseno-y-arquitectura.md) antes de cambios estructurales.
 - **Modelo de datos:** [`docs/MODELO.md`](docs/MODELO.md) es la fuente de verdad del esquema.
 - **Next.js 16:** breaking changes. Antes de escribir código, lee la guía correspondiente en `node_modules/next/dist/docs/`. No asumas APIs de versiones anteriores.
+
 **CodeGraph** (índice de símbolos del repo): usa `codegraph_explore` (`query`, `maxFiles`, `projectPath`) antes de un grep masivo o de leer varios archivos; devuelve fuente verbatim, rutas de llamada e impacto.
 
 - `codegraph sync /home/ivan/software-dev/codebook` tras editar, pull o cambiar de rama (incremental, uso normal).
@@ -96,18 +97,18 @@ codebook/
 
 ## 5. Arquitectura y flujo de datos
 
-| Dimensión | Valor |
-| :--- | :--- |
-| **Tipo de aplicación** | Full-stack Next.js (App Router) + microservicio FastAPI + Supabase |
-| **Arquitectura** | Hexagonal — `core` puro, `adapters/outbound` implementa puertos, `composition/container.ts` por request |
-| **Modelo de datos** | Supabase Postgres (`snippets`, RLS por usuario) + Upstash |
-| **Renderizado** | SSR/SSG (Next.js App Router) |
-| **Estado** | Server Components + estado local (sin store global) |
-| **i18n** | Paraglide (`en` raíz, `es` bajo `/es`) |
-| **Auth** | Supabase Auth (JWT) + RLS |
-| **Rate limiting** | Upstash |
-| **Validación** | Zod |
-| **Migraciones** | Supabase CLI (`supabase/migrations/`) |
+| Dimensión              | Valor                                                                                                   |
+| :--------------------- | :------------------------------------------------------------------------------------------------------ |
+| **Tipo de aplicación** | Full-stack Next.js (App Router) + microservicio FastAPI + Supabase                                      |
+| **Arquitectura**       | Hexagonal — `core` puro, `adapters/outbound` implementa puertos, `composition/container.ts` por request |
+| **Modelo de datos**    | Supabase Postgres (`snippets`, RLS por usuario) + Upstash                                               |
+| **Renderizado**        | SSR/SSG (Next.js App Router)                                                                            |
+| **Estado**             | Server Components + estado local (sin store global)                                                     |
+| **i18n**               | Paraglide (`en` raíz, `es` bajo `/es`)                                                                  |
+| **Auth**               | Supabase Auth (JWT) + RLS                                                                               |
+| **Rate limiting**      | Upstash                                                                                                 |
+| **Validación**         | Zod                                                                                                     |
+| **Migraciones**        | Supabase CLI (`supabase/migrations/`)                                                                   |
 
 - **Composición:** `composition/container.ts` une todo por request.
 - **Flujo:** UI o Server Action → composition root → caso de uso de `core/<dominio>/application` → adaptador saliente (Supabase, Upstash o cliente HTTP de `codebook-api`).
