@@ -16,15 +16,8 @@ Guía operativa y técnica para agentes de Inteligencia Artificial que colaboren
 ## 2. Antes de tocar código
 
 - **Documentación de arquitectura:** lee [`docs/diseno-y-arquitectura.md`](docs/diseno-y-arquitectura.md) antes de cambios estructurales.
+- **Modelo de datos:** [`docs/MODELO.md`](docs/MODELO.md) es la fuente de verdad del esquema.
 - **Next.js 16:** breaking changes. Antes de escribir código, lee la guía correspondiente en `node_modules/next/dist/docs/`. No asumas APIs de versiones anteriores.
-- **Convenciones clave de Next 16:**
-  - `params` y `searchParams` son **`Promise`** → `await` obligatorio.
-  - Tipos globales **`LayoutProps<'/ruta'>`** y **`PageProps<'/ruta'>`** (sin importar).
-  - `middleware.ts` pasó a llamarse **`src/proxy.ts`** (exporta `proxy`).
-  - Las páginas que leen sesión usan `await connection()` y `export const instant = false` para detener el prerender.
-  - Tailwind 4 vía `@import "tailwindcss"` + `@theme`.
-- **i18n (Paraglide):** las rutas viven bajo `src/app/[locale]/`; los catálogos en `messages/{es,en}.json` y la config en `project.inlang/`. No hardcodees textos visibles: usa `m.clave({}, { locale })`. Genera con `bun run i18n` (ya corre en `dev`/`build`).
-
 **CodeGraph** (índice de símbolos del repo): usa `codegraph_explore` (`query`, `maxFiles`, `projectPath`) antes de un grep masivo o de leer varios archivos; devuelve fuente verbatim, rutas de llamada e impacto.
 
 - `codegraph sync /home/ivan/software-dev/codebook` tras editar, pull o cambiar de rama (incremental, uso normal).
@@ -103,7 +96,19 @@ codebook/
 
 ## 5. Arquitectura y flujo de datos
 
-- **Hexagonal:** `core` no conoce Next, Supabase ni `fetch`; `adapters/outbound` implementa los puertos y `app`/`components` son adaptadores de entrada. `core` se organiza por subdominio: `core/snippets/`, `core/auth/` y `core/shared/`.
+| Dimensión | Valor |
+| :--- | :--- |
+| **Tipo de aplicación** | Full-stack Next.js (App Router) + microservicio FastAPI + Supabase |
+| **Arquitectura** | Hexagonal — `core` puro, `adapters/outbound` implementa puertos, `composition/container.ts` por request |
+| **Modelo de datos** | Supabase Postgres (`snippets`, RLS por usuario) + Upstash |
+| **Renderizado** | SSR/SSG (Next.js App Router) |
+| **Estado** | Server Components + estado local (sin store global) |
+| **i18n** | Paraglide (`en` raíz, `es` bajo `/es`) |
+| **Auth** | Supabase Auth (JWT) + RLS |
+| **Rate limiting** | Upstash |
+| **Validación** | Zod |
+| **Migraciones** | Supabase CLI (`supabase/migrations/`) |
+
 - **Composición:** `composition/container.ts` une todo por request.
 - **Flujo:** UI o Server Action → composition root → caso de uso de `core/<dominio>/application` → adaptador saliente (Supabase, Upstash o cliente HTTP de `codebook-api`).
 - **i18n:** `src/proxy.ts` resuelve el idioma (cookie `PARAGLIDE_LOCALE` > `Accept-Language` > base `es`), redirige a `/{locale}` y deja `x-codebook-locale` en la request. En servidor, `localeActual()` lee esa cabecera; las rutas se arman con `ruta(locale, path)`.
@@ -196,6 +201,13 @@ bun run db:types
 - **Flujo de ramas:** desarrollo en `develop`; merge a `main` solo tras aprobación.
 - **Mensajes de commit:** _Conventional Commits_ en minúsculas y español (`feat: ...`, `fix: ...`, `chore: ...`).
 - **Despliegue:** Vercel.
+
+## 10. CI/CD
+
+- **Disparadores:** `push` y `pull_request` a `main`/`develop`, más `workflow_dispatch`.
+- **Jobs (`.github/workflows/ci-cd.yml`):** `lint` → `build` → `deploy`.
+  - `deploy` publica en **Vercel** (`vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod`) solo en `push` a `main` y con todo verde.
+- **Escaneo de secretos:** `gitleaks` (workflow reutilizable `ivndv/.github`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
